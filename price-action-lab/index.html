@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Price Action Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f5f7f4; --surface:#ffffff; --fg:#17201b; --muted:#5b6a61; --line:#d9e1db;
+  --accent:#1f8a5b; --up:#2a9d8f; --down:#c2412d; --up-bg:rgba(42,157,143,.14); --down-bg:rgba(194,65,45,.12);
+  --f-display:"Sora",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#101512; --surface:#171e1a; --fg:#e4ebe6; --muted:#97a69c; --line:#2a3530;
+  --accent:#4cc28a; --up:#4cc2b0; --down:#ec6b55; --up-bg:rgba(76,194,176,.16); --down-bg:rgba(236,107,85,.16);
+  color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1000px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.25}
+h1{font-size:1.7rem} h2{font-size:1.1rem} h3{font-size:.95rem}
+p{margin:0}
+a{color:var(--accent);font-weight:600;text-decoration:none}
+a:hover,a:focus-visible{text-decoration:underline}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.ideas{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--muted)}
+.controls output{font-family:var(--f-mono);color:var(--fg)}
+input[type=number],input[type=file]{font:inherit;font-size:.88rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{accent-color:var(--accent);width:100%}
+.btn{font:inherit;font-weight:600;background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:9px 18px;cursor:pointer;justify-self:start}
+.btn[disabled]{opacity:.55;cursor:progress}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);min-height:1.2em}
+.chart{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff;display:block}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:.8rem}
+td{font-family:var(--f-mono)}
+td.hi{background:var(--up-bg);color:var(--up)}
+td.lo{background:var(--down-bg);color:var(--down)}
+tr.base td{font-weight:600;border-top:2px solid var(--line)}
+.notes{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.92rem}
+.roadmap{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.roadmap li{display:grid;grid-template-columns:2.2rem 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.roadmap li:last-child{border-bottom:0}
+.num{font-family:var(--f-mono);color:var(--muted)}
+.tag{font-size:.75rem;font-weight:600;border-radius:99px;padding:1px 9px;border:1px solid var(--line);color:var(--muted)}
+.tag.done{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.tag.next{border-color:var(--accent);color:var(--accent)}
+code{font-family:var(--f-mono);font-size:.88em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <p class="small"><a href="../">← CrankyZucchini</a></p>
+    <h1>Price Action Lab</h1>
+    <p class="muted">Learning Al Brooks style price action by turning each idea into a small Python experiment. The code below is real Python, running in your browser with Pyodide.</p>
+  </header>
+
+  <section class="card">
+    <h2>How Brooks reads a chart</h2>
+    <ol class="ideas">
+      <li><strong>Read every bar.</strong> Each bar is a fight between bulls and bears. Body size and where it closes show who won and by how much.</li>
+      <li><strong>Context beats any single bar.</strong> The same bar means different things in a strong trend, a weak trend, or a trading range.</li>
+      <li><strong>Trend or trading range.</strong> Markets are in one or the other, and Brooks says ranges most of the time. Most breakouts from ranges fail, and so do most reversal attempts in trends.</li>
+      <li><strong>The 20-bar EMA</strong> is the only indicator he uses, as a quick read of trend.</li>
+      <li><strong>Count the legs.</strong> Pullbacks often come in two legs (High 1 / High 2, Low 1 / Low 2), and many setups are a second attempt.</li>
+      <li><strong>Signal bar, then entry.</strong> A setup is a pattern plus a good signal bar, entered on a stop just beyond it.</li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="ex1">
+    <h2 id="ex1">Experiment 01 · Bar anatomy and follow-through</h2>
+    <p><strong>Claim:</strong> a strong trend bar (a big body that closes near its high or low) shows one side is in control, so the next bar tends to go the same way. Strong bars that agree with the 20 EMA should work better than ones against it.</p>
+
+    <div class="controls">
+      <label>Random-walk seed
+        <input id="seed" type="number" value="7" min="0" step="1">
+      </label>
+      <label>Number of bars
+        <input id="nbars" type="number" value="2000" min="200" max="20000" step="100">
+      </label>
+      <label><span>Trend bar: body ≥ <output id="tbOut">50%</output> of range</span>
+        <input id="tb" type="range" min="30" max="80" step="5" value="50">
+      </label>
+      <label><span>Strong close: within <output id="scOut">25%</output> of the extreme</span>
+        <input id="sc" type="range" min="10" max="40" step="5" value="25">
+      </label>
+      <label>Or use your own bars (CSV: time, open, high, low, close)
+        <input id="csv" type="file" accept=".csv,text/csv">
+      </label>
+      <button id="run" class="btn" type="button">Run experiment</button>
+    </div>
+    <p id="status" class="status" role="status">Python loads the first time you run (about 15 MB, cached after that).</p>
+
+    <div id="results" hidden style="display:flex;flex-direction:column;gap:16px">
+      <img id="chart" class="chart" alt="Candlestick chart of the last 150 bars with the 20 EMA, strong bull and bear bars marked">
+      <div>
+        <h3>What happened on the next bar, by bar type</h3>
+        <p class="muted small">Green or red cells sit more than 3 points above or below the baseline row. Compare with the baseline, not with 50%.</p>
+      </div>
+      <div class="tablewrap"><table id="ft"></table></div>
+      <div>
+        <h3>Strong bars, with vs against the 20 EMA</h3>
+        <p class="muted small">Share of next bars that closed in the same direction as the strong bar.</p>
+      </div>
+      <div class="tablewrap"><table id="cs"></table></div>
+    </div>
+
+    <h3>How to read it</h3>
+    <ul class="notes">
+      <li><code>up_close</code> and <code>move_in_r</code> (next close minus this close, in units of this bar's range) are the fair follow-through measures.</li>
+      <li><code>broke_high</code> after a strong bull bar is high even on random data: the next bar opens near this close, which is already near the high. That is a mechanical effect, not an edge. Spotting traps like this is half the research.</li>
+      <li>The random walk has trend regimes built in, so with-trend strong bars win there by design. Run it on real bars (your own CSV, or SPY 5-minute with the Python script) to see if the gap holds.</li>
+      <li>Move the sliders. If a result flips when a threshold moves a little, it was never solid.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Roadmap</h2>
+    <ul class="roadmap">
+      <li><span class="num">01</span><span>Bar anatomy and follow-through<br><span class="muted small">trend bars, dojis, inside and outside bars, context vs EMA</span></span><span class="tag done">done</span></li>
+      <li><span class="num">02</span><span>Swing highs, swing lows and legs<br><span class="muted small">higher highs, lower lows, measuring legs</span></span><span class="tag next">next</span></li>
+      <li><span class="num">03</span><span>Trend vs trading range detector<br><span class="muted small">always-in direction, bars above the EMA, overlap between bars</span></span><span class="tag">planned</span></li>
+      <li><span class="num">04</span><span>High 1 / High 2, Low 1 / Low 2 counting<br><span class="muted small">pullback counting, the most common Brooks entries</span></span><span class="tag">planned</span></li>
+      <li><span class="num">05</span><span>Breakouts and failed breakouts<br><span class="muted small">testing "most range breakouts fail"</span></span><span class="tag">planned</span></li>
+      <li><span class="num">06</span><span>Wedges and three pushes<br><span class="muted small">trend exhaustion and reversal setups</span></span><span class="tag">planned</span></li>
+      <li><span class="num">07</span><span>Measured moves<br><span class="muted small">leg 1 = leg 2 projections as targets</span></span><span class="tag">planned</span></li>
+      <li><span class="num">08</span><span>Backtest one setup<br><span class="muted small">stop beyond the signal bar, win rate vs payoff (the trader's equation)</span></span><span class="tag">planned</span></li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Run it yourself</h2>
+    <p class="small">Source: <a href="pa/bars.py">bars.py</a> · <a href="pa/data.py">data.py</a> · <a href="pa/experiment01.py">experiment01.py</a> · <a href="pa/plot.py">plot.py</a> · <a href="experiments/01_bar_anatomy.py">01_bar_anatomy.py</a> · <a href="README.md">README</a></p>
+    <p class="small">Locally, with real SPY 5-minute bars from Yahoo:</p>
+    <pre class="small" style="margin:0;overflow-x:auto;font-family:var(--f-mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px">pip install -r requirements.txt
+python experiments/01_bar_anatomy.py --ticker SPY --interval 5m</pre>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const status = msg => { $("status").textContent = msg; };
+$("tb").oninput = e => { $("tbOut").textContent = e.target.value + "%"; };
+$("sc").oninput = e => { $("scOut").textContent = e.target.value + "%"; };
+
+let pyReady = null;
+async function getPy() {
+  if (pyReady) return pyReady;
+  pyReady = (async () => {
+    status("Loading Python…");
+    const py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+    status("Loading pandas and matplotlib…");
+    await py.loadPackage(["pandas", "matplotlib"]);
+    py.FS.mkdirTree("/lab/pa");
+    py.FS.writeFile("/lab/pa/__init__.py", "");
+    for (const f of ["bars.py", "data.py", "plot.py", "experiment01.py"]) {
+      const r = await fetch("pa/" + f);
+      if (!r.ok) throw new Error("Could not load pa/" + f);
+      py.FS.writeFile("/lab/pa/" + f, await r.text());
+    }
+    py.runPython("import sys; sys.path.insert(0, '/lab')");
+    return py;
+  })();
+  pyReady.catch(() => { pyReady = null; });
+  return pyReady;
+}
+
+const RUNNER = `
+import io, json, base64
+import pandas as pd
+from pa import bars, data, experiment01 as ex
+
+bars.TREND_BODY = trend_body
+bars.STRONG_CLOSE = strong_close
+if csv_text:
+    df = data._tidy(pd.read_csv(io.StringIO(csv_text), index_col=0, parse_dates=True))
+    name = csv_name
+else:
+    df = data.synthetic(n=int(n_bars), seed=int(seed))
+    name = f"random walk (seed {int(seed)})"
+df = ex.prepare(df)
+ft = ex.follow_through(df).reset_index().rename(columns={"index": "label"})
+cs = ex.context_split(df).reset_index().rename(columns={"index": "context"})
+json.dumps({
+    "name": name,
+    "n": len(df),
+    "ft": json.loads(ft.to_json(orient="records")),
+    "cs": json.loads(cs.to_json(orient="records")),
+    "png": base64.b64encode(ex.chart_png(df, f"{name}: last 150 bars, strong trend bars marked")).decode(),
+})
+`;
+
+const fmt = (v, k) => v == null ? "–" : k === "bars" ? v.toLocaleString() : v.toFixed(2);
+
+function renderFT(rows) {
+  const cols = ["label", "bars", "up_close", "broke_high", "broke_low", "move_in_r"];
+  const base = rows.find(r => r.label.startsWith("ALL BARS"));
+  let h = "<thead><tr>" + cols.map(c => `<th scope="col">${c}</th>`).join("") + "</tr></thead><tbody>";
+  for (const r of rows) {
+    const isBase = r === base;
+    h += `<tr class="${isBase ? "base" : ""}">` + cols.map(c => {
+      if (c === "label") return `<td>${r[c]}</td>`;
+      let cls = "";
+      if (!isBase && c !== "bars" && r[c] != null && base[c] != null) {
+        const tol = c === "move_in_r" ? 0.03 : 0.03;
+        if (r[c] - base[c] > tol) cls = "hi"; else if (base[c] - r[c] > tol) cls = "lo";
+      }
+      return `<td class="${cls}">${fmt(r[c], c)}</td>`;
+    }).join("") + "</tr>";
+  }
+  $("ft").innerHTML = h + "</tbody>";
+}
+
+function renderCS(rows) {
+  let h = '<thead><tr><th scope="col">context</th><th scope="col">bars</th><th scope="col">next bar same direction</th></tr></thead><tbody>';
+  for (const r of rows) {
+    const v = r.next_bar_same_direction;
+    const cls = v == null ? "" : v > 0.53 ? "hi" : v < 0.47 ? "lo" : "";
+    h += `<tr><td>${r.context}</td><td>${fmt(r.bars, "bars")}</td><td class="${cls}">${fmt(v)}</td></tr>`;
+  }
+  $("cs").innerHTML = h + "</tbody>";
+}
+
+$("run").onclick = async () => {
+  const btn = $("run");
+  btn.disabled = true;
+  try {
+    const py = await getPy();
+    status("Running experiment…");
+    const file = $("csv").files[0];
+    const g = py.globals;
+    g.set("trend_body", +$("tb").value / 100);
+    g.set("strong_close", +$("sc").value / 100);
+    g.set("seed", +$("seed").value || 0);
+    g.set("n_bars", Math.min(20000, Math.max(200, +$("nbars").value || 2000)));
+    g.set("csv_text", file ? await file.text() : "");
+    g.set("csv_name", file ? file.name : "");
+    const res = JSON.parse(await py.runPythonAsync(RUNNER));
+    $("chart").src = "data:image/png;base64," + res.png;
+    renderFT(res.ft);
+    renderCS(res.cs);
+    $("results").hidden = false;
+    status(`Done: ${res.name}, ${res.n.toLocaleString()} bars.`);
+  } catch (err) {
+    console.error(err);
+    status("Something went wrong: " + (err.message || err).toString().split("\n").slice(-2).join(" "));
+  } finally {
+    btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
